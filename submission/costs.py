@@ -1,4 +1,4 @@
-"""Cost script of the starter submission: finite differences with 4 KiB records (rules.md revision 6.4).
+"""Cost script: finite differences with 4 KiB records, cheaper client, heterogeneous direct sums (rules.md rev 6.4).
 
 Standard library only, exact integers, deterministic. It evaluates exactly the expressions of the cost theorem in
 proof.md (§5) and lists the native points of the submission. G_Q is a procedure-defined count (rules §3, §8): the
@@ -12,7 +12,7 @@ Parameters: m (number of variables), D (odd degree, 3 <= D <= m/2), k = w = 3276
       S = w 2^m,  R = B = V(m, r),  U = w V(m, r),  GA = m,  GP = w Z(m, D),  Cq = m,  Ca = w V(m, r)
     client:
       GQ = Q(m, D)                                       (index unranking plus m XORs, §4.3; counted by build_query)
-      GR = sum_{s=2..r} C(m, s) + w (4 V(m, r) - 3) + 3 (w - 1)
+      GR = sum_{s=2..r} C(m, s) + w (3 V(m, r) - 2) + 3 (w - 1)   (pair the two servers' blocks before masking)
     errors: perfect correctness, perfect privacy.
 """
 from itertools import combinations
@@ -590,7 +590,7 @@ def colex_subsets(m, D):
 
 
 # Exhaustive small cases (every rank s in [0, C(m, D)) AND every mask z in {0, 1}^m is evaluated):
-# covers 100% of construction lines/branches of build_unrank used across all 31 listed points, including
+# covers 100% of construction lines and rule-level branches of build_unrank used across all 38 listed points, including
 # multi-step Rule 4b ((14, 7)) and interval/block hull collapses ((15, 3)).
 SMALL_CASES = [(6, 3), (7, 3), (8, 3), (9, 3), (10, 3), (10, 5), (11, 3), (11, 5), (14, 7), (15, 3)]
 
@@ -721,9 +721,8 @@ def small_case_test(cases=SMALL_CASES, regime_cases=None, verbose=False):
       3. When `cases` is the default `SMALL_CASES`, verifies `branch_coverage_report()` (0 rule-level
          tags in `PARAMS` missed by the exhaustive cases alone).
 
-    The 10 default `SMALL_CASES` exhaustively cover 100% of rule-level tags, source lines, and Python
-    bytecode instructions in `build_unrank`/`build_query` used across all listed points (no branch
-    coverage is claimed from `REGIME_CASES`).
+    The 10 default `SMALL_CASES` exhaustively cover 100% of the rule-level tags and source lines of
+    `build_unrank` used across all listed points (no branch coverage is claimed from `REGIME_CASES`).
     When `cases` is the default `SMALL_CASES` (or `regime_cases` is supplied explicitly), also runs
     supplementary functional checks on `REGIME_CASES` (205 to 239 deduplicated deterministic (s, z)
     inputs per case, 143,832 output-wire checks total).
@@ -806,6 +805,188 @@ def small_case_test(cases=SMALL_CASES, regime_cases=None, verbose=False):
             checked += 2 * m
     return checked
 
+# ----------------------------------------------------------------------------- reconstruction (§4.4) and preprocessing (§4.1)
+def GR_formula(m, D, w=W):
+    """G_R of proof.md §4.4: predicates, pairwise server XOR, masking, accumulation, copy selection."""
+    r = (D - 1) // 2
+    v = V(m, r)
+    return sum(comb(m, s) for s in range(2, r + 1)) + w * (3 * v - 2) + 3 * (w - 1)
+
+
+def ball_sets(m, r):
+    """The sets E with |E| <= r in the public answer order: by size, then lexicographically."""
+    return [E for s in range(r + 1) for E in combinations(range(m), s)]
+
+
+def build_reconstruct(m, D, w=W):
+    """Reconstruction circuit of §4.4 for block width w (a power of two). Inputs, in order: v_0..v_{m-1}
+    (client state 1_S), the log2(w) bits of the copy number c (LSB first), server 1's blocks A_E and then
+    server 2's blocks B_E (w bits each, E in ball_sets order). Output: bit c of XOR_{E subset of S} (A_E xor B_E)."""
+    r = (D - 1) // 2
+    c = Circuit()
+    v = [c.input() for _ in range(m)]
+    cb = [c.input() for _ in range(w.bit_length() - 1)]
+    Es = ball_sets(m, r)
+    A = [[c.input() for _ in range(w)] for _ in Es]
+    B = [[c.input() for _ in range(w)] for _ in Es]
+    pi = {}
+    for E in Es:                                   # predicates pi_E = [E subset of S]
+        if len(E) == 0:
+            pi[E] = ONE
+        elif len(E) == 1:
+            pi[E] = v[E[0]]
+        else:
+            pi[E] = c.AND(pi[E[:-1]], v[E[-1]])
+    Y = None
+    for e_idx, E in enumerate(Es):
+        X = [c.XOR(a, b) for a, b in zip(A[e_idx], B[e_idx])]     # the two servers' blocks for E
+        Mk = X if len(E) == 0 else [c.AND(pi[E], xb) for xb in X]  # masked by pi_E
+        Y = Mk if Y is None else [c.XOR(yb, mb) for yb, mb in zip(Y, Mk)]
+    items, level = list(Y), 0                       # select bit c: tree of w - 1 multiplexers
+    while len(items) > 1:
+        nxt = [c.MUX(cb[level], items[a], items[a + 1]) for a in range(0, len(items) - 1, 2)]
+        items, level = nxt, level + 1
+    return c, v, cb, A, B, Es, items[0]
+
+
+def build_preprocess(m, D):
+    """Per-copy preprocessing circuit of §4.1 (subset zeta transform from the degree-D layer).
+    Inputs: a_T for the D-subsets T in colex order. Outputs: f(y) for y = 0 .. 2^m - 1."""
+    c = Circuit()
+    subsets = colex_subsets(m, D)
+    a = [c.input() for _ in subsets]
+    F = [ZERO] * (1 << m)
+    for wire, T in zip(a, subsets):
+        F[sum(1 << p for p in T)] = wire
+    for p in range(m):
+        for y in range(1 << m):
+            if (y >> p) & 1:
+                F[y] = c.XOR(F[y], F[y ^ (1 << p)])
+    return c, subsets, F
+
+
+def _det_rng(seed):
+    h = [seed & ((1 << 64) - 1)]
+    def nxt():
+        h[0] = (h[0] * 6364136223846793005 + 1442695040888963407) & ((1 << 64) - 1)
+        return h[0] >> 11
+    return nxt
+
+
+def preprocess_test(cases=((6, 3), (7, 3), (8, 3), (10, 3), (10, 5), (11, 5), (12, 5))):
+    """Checks G_P per copy = Z(m, D) on the built circuit, and its outputs against the definition
+    f(y) = XOR_{T subset of y, |T| = D} a_T on 64 deterministic pseudo-random coefficient vectors."""
+    checked = 0
+    for m, D in cases:
+        c, subsets, F = build_preprocess(m, D)
+        assert c.size([o for o in F if o >= 0]) == Z(m, D), ("Z", m, D)
+        rnd = _det_rng(1000 * m + D)
+        cols = [rnd() & ((1 << 64) - 1) for _ in subsets]
+        outs, _ = evaluate_sliced(c, cols, [o for o in F if o >= 0])
+        it = iter(outs)
+        for y in range(1 << m):
+            want = 0
+            for col, T in zip(cols, subsets):
+                if all((y >> p) & 1 for p in T):
+                    want ^= col
+            got = next(it) if F[y] >= 0 else 0
+            assert got == want, ("f", m, D, y)
+            checked += 64
+    return checked
+
+
+def _scheme_vectors(m, D, w, z_list, seed):
+    """Valid executions of the whole scheme for one pseudo-random database: every rank s, every z in z_list,
+    every copy c. Returns (N, input columns in build_reconstruct order, expected output column)."""
+    r = (D - 1) // 2
+    subsets = colex_subsets(m, D)
+    rnd = _det_rng(seed)
+    coef = [rnd() & ((1 << w) - 1) for _ in subsets]          # word of the w copies' coefficients a^c_T
+    F = [0] * (1 << m)
+    for word, T in zip(coef, subsets):
+        F[sum(1 << p for p in T)] = word
+    for p in range(m):                                         # f_c(y) for all copies at once
+        for y in range(1 << m):
+            if (y >> p) & 1:
+                F[y] ^= F[y ^ (1 << p)]
+    Es = ball_sets(m, r)
+    emask = [sum(1 << p for p in E) for E in Es]
+    lw = w.bit_length() - 1
+    nin = m + lw + 2 * len(Es) * w
+    bits = [[] for _ in range(nin)]
+    expect = []
+    for s, S in enumerate(subsets):
+        vS = sum(1 << p for p in S)
+        for z in z_list:
+            A = [F[z ^ em] for em in emask]
+            Bv = [F[z ^ vS ^ em] for em in emask]
+            for cc in range(w):
+                k = 0
+                for p in range(m):
+                    bits[k].append((vS >> p) & 1); k += 1
+                for p in range(lw):
+                    bits[k].append((cc >> p) & 1); k += 1
+                for word in A + Bv:
+                    for b in range(w):
+                        bits[k].append((word >> b) & 1); k += 1
+                expect.append((coef[s] >> cc) & 1)                # x_i, i = w s + c
+    to_col = lambda lst: int("".join("1" if t else "0" for t in reversed(lst)), 2)
+    return len(expect), [to_col(b) for b in bits], to_col(expect)
+
+
+RECON_CASES = [(6, 3, 2, None), (7, 3, 4, None), (8, 3, 4, None), (10, 5, 2, 48)]
+
+
+def reconstruct_test(cases=RECON_CASES, databases=3):
+    """For each (m, D, w): (1) the built reconstruction circuit has exactly GR_formula(m, D, w) gates, all
+    feeding the output; (2) on valid executions (pseudo-random databases, every rank, every z -- or a fixed
+    deterministic sample of z when given -- and every copy) it outputs x_i; (3) every gate is output-level
+    irredundant: for each gate and each replacement in {0, 1, a, ~a, b, ~b} a valid execution is found on which
+    the output changes (a witness, so the gate is not padding of kind 3 at these parameters)."""
+    checked, witnessed = 0, 0
+    for m, D, w, zsample in cases:
+        c, v, cb, A, B, Es, out = build_reconstruct(m, D, w)
+        gates = [i for i, nd in enumerate(c.nodes) if nd[0] != "in"]
+        assert c.size([out]) == GR_formula(m, D, w) == len(gates), ("GR", m, D, w)
+        if zsample is None:
+            z_list = list(range(1 << m))
+        else:
+            rnd = _det_rng(77 * m + D)
+            z_list = sorted({rnd() & ((1 << m) - 1) for _ in range(zsample)})
+        runs = []
+        for d in range(databases):
+            N, cols, expect = _scheme_vectors(m, D, w, z_list, 7919 * d + 31 * m + D)
+            outs, mask = evaluate_sliced(c, cols, [out])
+            assert outs[0] == expect, ("recon", m, D, w, d)
+            checked += N
+            runs.append((cols, expect, mask))
+        for g in gates:
+            nd = c.nodes[g]
+            assert nd[0] == "g", "no standalone NOT gates are built"
+            reps = ["0", "1", "a", "~a", "b", "~b"]
+            for rep in reps:
+                found = False
+                for cols, expect, mask in runs:
+                    val = {ZERO: 0, ONE: mask}
+                    for wire, col in zip(c.inputs, cols):
+                        val[wire] = col
+                    for i, node in enumerate(c.nodes):
+                        if node[0] != "g":
+                            continue
+                        if i == g:
+                            a_, b_ = val[node[2]], val[node[3]]
+                            val[i] = {"0": 0, "1": mask, "a": a_, "~a": ~a_ & mask,
+                                      "b": b_, "~b": ~b_ & mask}[rep]
+                        else:
+                            val[i] = _slice(node[1], val[node[2]], val[node[3]], mask)
+                    if val[out] != expect:
+                        found = True
+                        break
+                assert found, ("removable gate", m, D, w, g, rep)
+                witnessed += 1
+    return checked, witnessed
+
+
 # ----------------------------------------------------------------------------- the cost theorem (§5)
 def point(m, D, w=W):
     if D % 2 == 0 or D < 3 or 2 * D > m:
@@ -813,7 +994,7 @@ def point(m, D, w=W):
     r = (D - 1) // 2
     v = V(m, r)
     server = dict(S=w * 2 ** m, R=v, B=v, U=w * v, GA=m, GP=w * Z(m, D), Cq=m, Ca=w * v)
-    GR = sum(comb(m, s) for s in range(2, r + 1)) + w * (4 * v - 3) + 3 * (w - 1)
+    GR = GR_formula(m, D, w)
     return dict(family="finite-differences", variant="fd-table-4KiB", params=dict(m=m, D=D, k=w),
                 source_stated=True, n0=w * comb(m, D), servers=[dict(server), dict(server)],
                 GQ=Q(m, D), GR=GR, kc="perfect", kp="perfect")
@@ -824,11 +1005,134 @@ def point(m, D, w=W):
 # (31 distinct instances).
 PARAMS = [(16, 5), (20, 7), (23, 5), (23, 9), (27, 11), (29, 5), (29, 7), (32, 13), (33, 9), (35, 15), (36, 9),
           (36, 15), (40, 17), (41, 11), (41, 17), (43, 13), (45, 19), (46, 13), (51, 15), (52, 23), (53, 17),
-          (53, 23), (56, 17), (56, 25), (60, 19), (61, 27), (64, 21), (65, 29), (66, 21), (70, 23), (74, 25)]
+          (53, 23), (56, 17), (56, 25), (60, 19), (61, 27), (64, 21), (65, 29), (66, 21), (70, 23), (74, 25),
+          # added for the nominated direct sums and regime minima at n = 10^23 (proof.md section 6)
+          (58, 29), (62, 27), (63, 23), (65, 25), (66, 27), (67, 21), (71, 23),
+          # parts of the composition of Part II
+          (68, 21)]
+
+# Nominated direct sums (rules section 5.3), at most 8 per grid size: (X, a, Y, b) with a n_X + b n_Y >= n.
+NOMINATIONS = {
+    23: [((67, 21), 4, (71, 23), 1),     # fewest W (and C, L, W*L, W*C, C*L) within the storage cap
+         ((65, 29), 1, (62, 27), 2),     # fewest W within S <= 16 n
+         ((65, 25), 4, (63, 23), 5),     # fewest W within S <= 64 n
+         ((66, 27), 1, (65, 25), 1)],    # fewest W*P
+}
+
+
+# ----------------------------------------------------------------------------- Part II: compositions (§8)
+# Exact closed forms of the challenge's reference circuits (rules.md section 5, checker 6.3-fix9): D = divmod by a
+# constant, E = subtract a constant and compare, M = multiplexer tree. They agree with checkers/reference_circuits.py.
+def ref_width(n):
+    return max(1, (n - 1).bit_length())
+
+
+def ref_D(n, m):
+    l = ref_width(n)
+    k = (m & -m).bit_length() - 1
+    mo = m >> k
+    lp = l - k
+    d = (mo - 1).bit_length()
+    if mo == 1 or lp < d:
+        return 0
+    s = lp - d + 1
+    wd = ((1 << d) - 1 - mo).bit_length()
+    sig = 1 if 3 * mo <= (1 << (d + 1)) else 0
+    return (2 * d - 1 + max(0, wd - 1)) + (s - 1) * (3 * d - 1) - max(0, s - 2) * sig
+
+
+def ref_E(n, m):
+    l = ref_width(n)
+    if m % (1 << l) == 0:
+        return 0
+    k0 = (m & -m).bit_length() - 1
+    if 0 < m < (1 << l):
+        return 2 * (l - k0) - 1
+    return max(1, 2 * (l - k0) - 2)
+
+
+def ref_M(k, b):
+    return 3 * (k - 1) * b
+
+
+def sel_cost(p, k):
+    """Gates to recover the bit of copy q among k copies of point p (rules section 5, Sel)."""
+    if k == 1:
+        return p["GR"]
+    s1, s2 = p["servers"]
+    return min(p["GR"] + ref_M(k, s1["Ca"]) + ref_M(k, s2["Ca"]), k * p["GR"] + ref_M(k, 1))
+
+
+def align(s, w=W):
+    return -(-s // w) * w
+
+
+def comp_point(parts, w=W):
+    """Composition of parts [((m_1, D_1), a_1), ..., ((m_p, D_p), a_p)], p >= 2, each a_t >= 1 copies of a Theorem I
+    instance, as one native point of n0 = sum a_t n_t bits (proof.md Part II)."""
+    if len(parts) < 2 or any(a < 1 for _, a in parts):
+        raise ValueError("needs p >= 2 parts with a_t >= 1")
+    pts = [point(m, D, w) for (m, D), _ in parts]
+    n0 = sum(a * pt["n0"] for (_, a), pt in zip(parts, pts))
+    servers = []
+    for j in range(2):
+        s = dict(S=0, R=0, B=0, U=0, GA=0, GP=0, Cq=0, Ca=0)
+        for t, ((_, a), pt) in enumerate(zip(parts, pts)):
+            sv = pt["servers"][j]
+            last = t == len(parts) - 1
+            s["S"] += (a - 1) * align(sv["S"], w) + sv["S"] if last else a * align(sv["S"], w)
+            for f in ("R", "B", "U", "GA", "GP", "Ca"):
+                s[f] += a * sv[f]
+            s["Cq"] += sv["Cq"]
+        servers.append(s)
+    GQ = sum(pt["GQ"] + ref_D(n0, pt["n0"]) for pt in pts) + \
+        sum(ref_E(n0, a * pt["n0"]) for (_, a), pt in list(zip(parts, pts))[:-1])
+    GR = sum(sel_cost(pt, a) for (_, a), pt in zip(parts, pts)) + 3 * (len(parts) - 1)
+    return dict(family="finite-differences", variant="fd-composition", params=dict(parts=parts, k=w),
+                source_stated=True, n0=n0, servers=servers, GQ=GQ, GR=GR, kc="perfect", kp="perfect")
+
+
+def comp_id(parts):
+    return "comp_" + "_".join("m%dD%dx%d" % (m, D, a) for (m, D), a in parts)
+
+
+def composition_test(cases=(((6, 3), 2, (7, 3), 1, (8, 3), 3), ((7, 3), 1, (6, 3), 1), ((8, 3), 3, (6, 3), 2),
+                            ((6, 3), 1, (6, 3), 1, (7, 3), 2, (6, 3), 1))):
+    """Index routing of the composed client, for every index below n0, with the reference circuits' functions
+    (D: (floor(v/m), v mod m); E: ((v - m) mod 2^l, [v >= m])) on l = ref_width(n0) bits: exactly one part is
+    selected by the flag chain, its copy number is < a_t, and (part, copy, offset) recovers the index; every part's
+    offset is a valid index (< n_t). Small Theorem I instances with w = 1 give the sizes n_t = C(m, D)."""
+    checked = 0
+    for case in cases:
+        parts = [((case[2 * t][0], case[2 * t][1]), case[2 * t + 1]) for t in range(len(case) // 2)]
+        sizes = [comb(m, D) for (m, D), _ in parts]
+        n0 = sum(a * s for (_, a), s in zip(parts, sizes))
+        l = ref_width(n0)
+        offsets = [0]
+        for (_, a), s in zip(parts, sizes):
+            offsets.append(offsets[-1] + a * s)
+        for i in range(n0):
+            v, flags, routes = i, [], []
+            for t, ((_, a), s) in enumerate(zip(parts, sizes)):
+                q, r = divmod(v, s)
+                assert 0 <= r < s
+                routes.append((q, r))
+                if t < len(parts) - 1:
+                    flags.append(1 if v >= a * s else 0)
+                    v = (v - a * s) % (1 << l)
+            t_sel = next((t for t, f in enumerate(flags) if f == 0), len(parts) - 1)   # the mux chain
+            q, r = routes[t_sel]
+            assert q < parts[t_sel][1] and offsets[t_sel] + q * sizes[t_sel] + r == i, (case, i)
+            assert offsets[t_sel] <= i < offsets[t_sel + 1]
+            checked += 1
+    return checked
+
+
+COMPOSITIONS = [[((71, 23), 1), ((68, 21), 1), ((67, 21), 1), ((66, 21), 1)]]
 
 
 def native_points(grid_sizes=None, cap=None, w=W):
-    return [point(m, D, w) for m, D in PARAMS]
+    return [point(m, D, w) for m, D in PARAMS] + [comp_point(parts, w) for parts in COMPOSITIONS]
 # --- Yukon llm-verifier Docker initial_runs entrypoint (stdin JSON -> stdout JSON) ---
 def _yukon_entrypoint():
     import json as _json, sys as _sys
@@ -845,7 +1149,12 @@ def _yukon_entrypoint():
     mode = req.get("mode")
     if mode == "small_case_test":
         checked = small_case_test()
-        out = {"mode": "small_case_test", "passed": True, "checked": checked}
+        pre_checked = preprocess_test()
+        rec_checked, rec_witnessed = reconstruct_test()
+        out = {"mode": "small_case_test", "passed": True, "checked": checked,
+               "preprocess_checked": pre_checked, "reconstruct_vectors": rec_checked,
+               "reconstruct_replacements_witnessed": rec_witnessed,
+               "composition_indices_checked": composition_test()}
         bcr = globals().get("branch_coverage_report")
         if callable(bcr):
             rows = bcr()
@@ -854,7 +1163,7 @@ def _yukon_entrypoint():
         print(_json.dumps(out))
     elif mode == "size":
         k = int(req["k"])
-        pts = native_points()
+        pts = [point(m, D) for m, D in PARAMS]
         out = []
         for p in pts:
             s1, s2 = p["servers"][0], p["servers"][1]
@@ -867,7 +1176,19 @@ def _yukon_entrypoint():
                 "kc": "p" if p["kc"] == "perfect" else str(p["kc"]),
                 "kp": "p" if p["kp"] == "perfect" else str(p["kp"]),
             })
-        print(_json.dumps({"mode": "size", "k": k, "count": len(out), "pts": out}))
+        for parts in COMPOSITIONS:
+            p = comp_point(parts)
+            s1, s2 = p["servers"][0], p["servers"][1]
+            out.append({
+                "id": comp_id(parts),
+                "n0": str(p["n0"]),
+                "s1": [str(s1[f]) for f in ("S", "R", "B", "U", "GA", "GP", "Cq", "Ca")],
+                "s2": [str(s2[f]) for f in ("S", "R", "B", "U", "GA", "GP", "Cq", "Ca")],
+                "gq": str(p["GQ"]), "gr": str(p["GR"]), "kc": "p", "kp": "p",
+            })
+        noms = [{"n": str(10 ** k), "X": "m%dD%d" % X, "a": str(a), "Y": "m%dD%d" % Y, "b": str(b)}
+                for X, a, Y, b in NOMINATIONS.get(k, [])]
+        print(_json.dumps({"mode": "size", "k": k, "count": len(out), "pts": out, "nominations": noms}))
     else:
         raise ValueError(f"unknown mode: {mode}")
 
