@@ -1,9 +1,9 @@
 {
   "version": 1,
-  "title": "Starter: Finite-difference two-server PIR (4 KiB records) at n = 10^23",
+  "title": "Finite differences: paired client, direct sums and a four-part composition at n = 10^23",
   "claims": [
     {
-      "statement": "For every odd D with 3 <= D <= m/2, the two-server finite-difference scheme of proof.md (one 4 KiB record per evaluation point, w = 32768 copies) is perfectly correct and perfectly private, and its per-server quantities and client gate counts match proof.md section 0 and costs.py.",
+      "statement": "Theorem I: For every odd D with 3 <= D <= m/2, the two-server finite-difference scheme of proof.md (one 4 KiB record per evaluation point, w = 32768 copies sharing one query; the client pairs the two servers' blocks for each ball set E before masking with the shared predicate [E subset of S]) is perfectly correct and perfectly private, with S_j = w 2^m, R_j = B_j = V(m, r), U_j = w V(m, r), G_A,j = m, G_P,j = w Z(m, D), C_q,j = m, C_a,j = w V(m, r), G_Q = Q(m, D) and G_R = sum_{s=2..r} C(m, s) + w (3 V(m, r) - 2) + 3 (w - 1), r = (D - 1)/2, exactly as in proof.md sections 0 and 5 and costs.py. Theorem II: for p >= 2 Theorem I instances X_t = (m_t, D_t) with n_t = w C(m_t, D_t) and multiplicities a_t >= 1, the composition of proof.md section 8 (parts in order, a_t copies each sharing one query per part, client index routing by the challenge's reference circuits D(n0, n_t) and E(n0, a_t n_t), copy selection Sel(X_t, a_t), and a chain of p - 1 multiplexers M(2,1)) is a perfectly correct and perfectly private native point of n0 = sum a_t n_t bits with S_j = sum_{t<p} a_t Sbar_t + (a_p - 1) Sbar_p + S_p, R_j, B_j, U_j, G_A,j, G_P,j = sum a_t (X_t's value), C_q,j = sum m_t, C_a,j = sum a_t C_a,X_t, G_Q = sum_t (Q(m_t, D_t) + D(n0, n_t)) + sum_{t<p} E(n0, a_t n_t) and G_R = sum_t Sel(X_t, a_t) + 3(p - 1), as evaluated by costs.py comp_point.",
       "evidence": [
         "proof.md",
         "costs.py"
@@ -15,58 +15,58 @@
         "kind": "theorem",
         "data": {
           "family": "finite-differences",
-          "variant": "fd-table-4KiB",
-          "params": "integer m, odd integer D, 3 <= D <= m/2, k = 32768",
-          "costs_sha256": "200dd6a9032225ddcfc536803858e793dc9aa6f5ea5b6c5fcd628e9ea6b87b70",
+          "variant": "fd-table-4KiB-paired-client + fd-composition",
+          "params": "Theorem I: integer m, odd integer D, 3 <= D <= m/2, k = 32768; Theorem II: p >= 2 Theorem I instances with multiplicities a_t >= 1",
+          "costs_sha256": "638ad9e3e9537ded379a555816261aee76f55e53f6486abb62a153003b99971e",
           "headline_point": {
-            "id": "m70D23",
-            "n0": "58707419525258202316800",
+            "id": "comp_m71D23x1_m68D21x1_m67D21x1_m66D21x1",
+            "n0": "100157860700507699281920",
             "s1": [
-              "38685626227668133590597632",
-              "2636364230896",
-              "2636364230896",
-              "86388383118000128",
-              "70",
-              "887285759937673463570890752",
-              "70",
-              "86388383118000128"
+              "94296213929941075627081728",
+              "4010272520332",
+              "4010272520332",
+              "131408609946238976",
+              "272",
+              "2130859862415546528484687872",
+              "272",
+              "131408609946238976"
             ],
             "s2": [
-              "38685626227668133590597632",
-              "2636364230896",
-              "2636364230896",
-              "86388383118000128",
-              "70",
-              "887285759937673463570890752",
-              "70",
-              "86388383118000128"
+              "94296213929941075627081728",
+              "4010272520332",
+              "4010272520332",
+              "131408609946238976",
+              "272",
+              "2130859862415546528484687872",
+              "272",
+              "131408609946238976"
             ],
-            "gq": "73455",
-            "gr": "345556168836231334",
+            "gq": "264649",
+            "gr": "394229840111368053",
             "kc": "p",
             "kp": "p"
           },
           "conversion": {
-            "kind": "copies",
-            "x": "m70D23",
+            "kind": "pad",
+            "x": "comp_m71D23x1_m68D21x1_m67D21x1_m66D21x1",
             "y": "",
             "a": "1",
             "b": "1"
           },
           "exact_scores": {
-            "W": "172776766236000396",
-            "S": "77371252455336267181195264",
-            "C": "172776766236000326",
-            "L": "691112337672536451",
-            "P": "1851942772330683194322976768"
+            "W": "131408609946239248",
+            "S": "94296213929941075627081728",
+            "C": "131408609946239248",
+            "L": "394229840111632702",
+            "P": "2225156076345487604111769600"
           }
         }
       }
     },
     {
-      "statement": "Server work W = 172776766236000396 at n = 10^23 (copies of m70D23).",
+      "statement": "Server work W = 131408609946239248 at n = 10^23 (comp_m71D23x1_m68D21x1_m67D21x1_m66D21x1 padded to n, n0 = 100157860700507699281920).",
       "score": {
-        "numerator": "172776766236000396",
+        "numerator": "131408609946239248",
         "denominator": "1"
       },
       "evidence": [
@@ -75,9 +75,9 @@
       ]
     },
     {
-      "statement": "Per-server storage S = 77371252455336267181195264 bits at n = 10^23 (copies of m70D23).",
+      "statement": "Per-server storage S = 94296213929941075627081728 bits at n = 10^23 (comp_m71D23x1_m68D21x1_m67D21x1_m66D21x1 padded to n, n0 = 100157860700507699281920).",
       "score": {
-        "numerator": "77371252455336267181195264",
+        "numerator": "94296213929941075627081728",
         "denominator": "1"
       },
       "evidence": [
@@ -86,9 +86,9 @@
       ]
     },
     {
-      "statement": "Per-server communication C = 172776766236000326 bits at n = 10^23 (copies of m70D23).",
+      "statement": "Per-server communication C = 131408609946239248 bits at n = 10^23 (comp_m71D23x1_m68D21x1_m67D21x1_m66D21x1 padded to n, n0 = 100157860700507699281920).",
       "score": {
-        "numerator": "172776766236000326",
+        "numerator": "131408609946239248",
         "denominator": "1"
       },
       "evidence": [
@@ -97,9 +97,9 @@
       ]
     },
     {
-      "statement": "Client work L = 691112337672536451 gates at n = 10^23 (copies of m70D23).",
+      "statement": "Client work L = 394229840111632702 gates at n = 10^23 (comp_m71D23x1_m68D21x1_m67D21x1_m66D21x1 padded to n, n0 = 100157860700507699281920).",
       "score": {
-        "numerator": "691112337672536451",
+        "numerator": "394229840111632702",
         "denominator": "1"
       },
       "evidence": [
@@ -108,9 +108,9 @@
       ]
     },
     {
-      "statement": "Preprocessing P = 1851942772330683194322976768 units at n = 10^23 (copies of m70D23).",
+      "statement": "Preprocessing P = 2225156076345487604111769600 units at n = 10^23 (comp_m71D23x1_m68D21x1_m67D21x1_m66D21x1 padded to n, n0 = 100157860700507699281920).",
       "score": {
-        "numerator": "1851942772330683194322976768",
+        "numerator": "2225156076345487604111769600",
         "denominator": "1"
       },
       "evidence": [
@@ -123,7 +123,7 @@
     {
       "id": "run_costs",
       "source": "costs.py",
-      "purpose": "Run starter small_case_test() and emit declared native points in the Docker sandbox.",
+      "purpose": "Run small_case_test() (query circuit exhaustive tests, preprocessing count test, reconstruction correctness/count/irredundancy-witness test, composition index-routing test) and emit the declared native points (39 Theorem I instances and the Theorem II composition) and nominations in the Docker sandbox.",
       "input_schema": {
         "type": "object",
         "properties": {
@@ -166,47 +166,47 @@
         "k": 23,
         "pts": [
           {
-            "id": "m70D23",
-            "n0": "58707419525258202316800",
+            "id": "comp_m71D23x1_m68D21x1_m67D21x1_m66D21x1",
+            "n0": "100157860700507699281920",
             "s1": [
-              "38685626227668133590597632",
-              "2636364230896",
-              "2636364230896",
-              "86388383118000128",
-              "70",
-              "887285759937673463570890752",
-              "70",
-              "86388383118000128"
+              "94296213929941075627081728",
+              "4010272520332",
+              "4010272520332",
+              "131408609946238976",
+              "272",
+              "2130859862415546528484687872",
+              "272",
+              "131408609946238976"
             ],
             "s2": [
-              "38685626227668133590597632",
-              "2636364230896",
-              "2636364230896",
-              "86388383118000128",
-              "70",
-              "887285759937673463570890752",
-              "70",
-              "86388383118000128"
+              "94296213929941075627081728",
+              "4010272520332",
+              "4010272520332",
+              "131408609946238976",
+              "272",
+              "2130859862415546528484687872",
+              "272",
+              "131408609946238976"
             ],
-            "gq": "73455",
-            "gr": "345556168836231334",
+            "gq": "264649",
+            "gr": "394229840111368053",
             "kc": "p",
             "kp": "p"
           }
         ],
         "conversion": {
-          "kind": "copies",
-          "x": "m70D23",
+          "kind": "pad",
+          "x": "comp_m71D23x1_m68D21x1_m67D21x1_m66D21x1",
           "y": "",
           "a": "1",
           "b": "1"
         },
         "claimed_scores": {
-          "W": "172776766236000396",
-          "S": "77371252455336267181195264",
-          "C": "172776766236000326",
-          "L": "691112337672536451",
-          "P": "1851942772330683194322976768"
+          "W": "131408609946239248",
+          "S": "94296213929941075627081728",
+          "C": "131408609946239248",
+          "L": "394229840111632702",
+          "P": "2225156076345487604111769600"
         }
       }
     }
