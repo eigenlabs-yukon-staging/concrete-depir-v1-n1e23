@@ -1,12 +1,13 @@
 {
   "version": 1,
-  "title": "Starter: Finite-difference two-server PIR (4 KiB records) at n = 10^23",
+  "title": "Conic letters and two-colour contractions at n = 10^23",
   "claims": [
     {
-      "statement": "For every odd D with 3 <= D <= m/2, the two-server finite-difference scheme of proof.md (one 4 KiB record per evaluation point, w = 32768 copies) is perfectly correct and perfectly private, and its per-server quantities and client gate counts match proof.md section 0 and costs.py.",
+      "statement": "For exactly the parameter rows in proof.md section 1, the stated two-server protocol has perfect correctness and perfect one-server privacy, and the exact integer costs emitted by costs.py.",
       "evidence": [
         "proof.md",
-        "costs.py"
+        "costs.py",
+        "sample_scan.py"
       ],
       "structured": {
         "version": "cdp1",
@@ -14,59 +15,59 @@
         "size": "1e23",
         "kind": "theorem",
         "data": {
-          "family": "finite-differences",
-          "variant": "fd-table-4KiB",
-          "params": "integer m, odd integer D, 3 <= D <= m/2, k = 32768",
-          "costs_sha256": "200dd6a9032225ddcfc536803858e793dc9aa6f5ea5b6c5fcd628e9ea6b87b70",
+          "family": "conic",
+          "variant": "conic-23-23",
+          "params": "exact rows in section 1",
+          "costs_sha256": "38f0e4223b2bf3b7d56a76fac0ebeeb8a81703e4e3a2b2b31685afce014f5f8d",
           "headline_point": {
-            "id": "m70D23",
-            "n0": "58707419525258202316800",
+            "id": "conic-23-23",
+            "n0": "100000000000000000000000",
             "s1": [
-              "38685626227668133590597632",
-              "2636364230896",
-              "2636364230896",
-              "86388383118000128",
-              "70",
-              "887285759937673463570890752",
-              "70",
-              "86388383118000128"
+              "100000000000000000000000",
+              "3051757812500000000",
+              "3051757812500000000",
+              "100000000000000000000000",
+              "400000007599824371187710",
+              "0",
+              "100663295",
+              "100663296"
             ],
             "s2": [
-              "38685626227668133590597632",
-              "2636364230896",
-              "2636364230896",
-              "86388383118000128",
-              "70",
-              "887285759937673463570890752",
-              "70",
-              "86388383118000128"
+              "100000000000000000000000",
+              "3051757812500000000",
+              "3051757812500000000",
+              "100000000000000000000000",
+              "400000007599824371187710",
+              "0",
+              "100663295",
+              "100663296"
             ],
-            "gq": "73455",
-            "gr": "345556168836231334",
+            "gq": "201429783",
+            "gr": "301989887",
             "kc": "p",
             "kp": "p"
           },
           "conversion": {
-            "kind": "copies",
-            "x": "m70D23",
+            "kind": "pad",
+            "x": "conic-23-23",
             "y": "",
             "a": "1",
             "b": "1"
           },
           "exact_scores": {
-            "W": "172776766236000396",
-            "S": "77371252455336267181195264",
-            "C": "172776766236000326",
-            "L": "691112337672536451",
-            "P": "1851942772330683194322976768"
+            "W": "500000007599824371187710",
+            "S": "100000000000000000000000",
+            "C": "201326591",
+            "L": "503419670",
+            "P": "100000000000000000000000"
           }
         }
       }
     },
     {
-      "statement": "Server work W = 172776766236000396 at n = 10^23 (copies of m70D23).",
+      "statement": "W = 500000007599824371187710 at n = 10^23 using the identity pad conversion for conic-23-23.",
       "score": {
-        "numerator": "172776766236000396",
+        "numerator": "500000007599824371187710",
         "denominator": "1"
       },
       "evidence": [
@@ -75,9 +76,9 @@
       ]
     },
     {
-      "statement": "Per-server storage S = 77371252455336267181195264 bits at n = 10^23 (copies of m70D23).",
+      "statement": "S = 100000000000000000000000 at n = 10^23 using the identity pad conversion for conic-23-23.",
       "score": {
-        "numerator": "77371252455336267181195264",
+        "numerator": "100000000000000000000000",
         "denominator": "1"
       },
       "evidence": [
@@ -86,9 +87,9 @@
       ]
     },
     {
-      "statement": "Per-server communication C = 172776766236000326 bits at n = 10^23 (copies of m70D23).",
+      "statement": "C = 201326591 at n = 10^23 using the identity pad conversion for conic-23-23.",
       "score": {
-        "numerator": "172776766236000326",
+        "numerator": "201326591",
         "denominator": "1"
       },
       "evidence": [
@@ -97,9 +98,9 @@
       ]
     },
     {
-      "statement": "Client work L = 691112337672536451 gates at n = 10^23 (copies of m70D23).",
+      "statement": "L = 503419670 at n = 10^23 using the identity pad conversion for conic-23-23.",
       "score": {
-        "numerator": "691112337672536451",
+        "numerator": "503419670",
         "denominator": "1"
       },
       "evidence": [
@@ -108,9 +109,9 @@
       ]
     },
     {
-      "statement": "Preprocessing P = 1851942772330683194322976768 units at n = 10^23 (copies of m70D23).",
+      "statement": "P = 100000000000000000000000 at n = 10^23 using the identity pad conversion for conic-23-23.",
       "score": {
-        "numerator": "1851942772330683194322976768",
+        "numerator": "100000000000000000000000",
         "denominator": "1"
       },
       "evidence": [
@@ -123,7 +124,7 @@
     {
       "id": "run_costs",
       "source": "costs.py",
-      "purpose": "Run starter small_case_test() and emit declared native points in the Docker sandbox.",
+      "purpose": "Check all listed group selectors and small cases, and emit native costs for every declared row.",
       "input_schema": {
         "type": "object",
         "properties": {
@@ -166,47 +167,47 @@
         "k": 23,
         "pts": [
           {
-            "id": "m70D23",
-            "n0": "58707419525258202316800",
+            "id": "conic-23-23",
+            "n0": "100000000000000000000000",
             "s1": [
-              "38685626227668133590597632",
-              "2636364230896",
-              "2636364230896",
-              "86388383118000128",
-              "70",
-              "887285759937673463570890752",
-              "70",
-              "86388383118000128"
+              "100000000000000000000000",
+              "3051757812500000000",
+              "3051757812500000000",
+              "100000000000000000000000",
+              "400000007599824371187710",
+              "0",
+              "100663295",
+              "100663296"
             ],
             "s2": [
-              "38685626227668133590597632",
-              "2636364230896",
-              "2636364230896",
-              "86388383118000128",
-              "70",
-              "887285759937673463570890752",
-              "70",
-              "86388383118000128"
+              "100000000000000000000000",
+              "3051757812500000000",
+              "3051757812500000000",
+              "100000000000000000000000",
+              "400000007599824371187710",
+              "0",
+              "100663295",
+              "100663296"
             ],
-            "gq": "73455",
-            "gr": "345556168836231334",
+            "gq": "201429783",
+            "gr": "301989887",
             "kc": "p",
             "kp": "p"
           }
         ],
         "conversion": {
-          "kind": "copies",
-          "x": "m70D23",
+          "kind": "pad",
+          "x": "conic-23-23",
           "y": "",
           "a": "1",
           "b": "1"
         },
         "claimed_scores": {
-          "W": "172776766236000396",
-          "S": "77371252455336267181195264",
-          "C": "172776766236000326",
-          "L": "691112337672536451",
-          "P": "1851942772330683194322976768"
+          "W": "500000007599824371187710",
+          "S": "100000000000000000000000",
+          "C": "201326591",
+          "L": "503419670",
+          "P": "100000000000000000000000"
         }
       }
     }
