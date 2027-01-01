@@ -1,12 +1,15 @@
 {
   "version": 1,
-  "title": "Starter: Finite-difference two-server PIR (4 KiB records) at n = 10^23",
+  "title": "Ten-position tables with incident-pair answers at n = 10^23",
   "claims": [
     {
-      "statement": "For every odd D with 3 <= D <= m/2, the two-server finite-difference scheme of proof.md (one 4 KiB record per evaluation point, w = 32768 copies) is perfectly correct and perfectly private, and its per-server quantities and client gate counts match proof.md section 0 and costs.py.",
+      "statement": "For exactly h=909,k=23,n0=100995211163134031753790,w=32768 the single native protocol of proof.md is perfectly private at either server and always correct. The costs given by costs.py are exact, with B and U upper bounds.",
       "evidence": [
         "proof.md",
-        "costs.py"
+        "wires.md",
+        "costs.py",
+        "checks.md",
+        "signals.py"
       ],
       "structured": {
         "version": "cdp1",
@@ -14,59 +17,59 @@
         "size": "1e23",
         "kind": "theorem",
         "data": {
-          "family": "finite-differences",
-          "variant": "fd-table-4KiB",
-          "params": "integer m, odd integer D, 3 <= D <= m/2, k = 32768",
-          "costs_sha256": "200dd6a9032225ddcfc536803858e793dc9aa6f5ea5b6c5fcd628e9ea6b87b70",
+          "family": "routed10",
+          "variant": "routed10-23",
+          "params": "h=909,k=23,n0=100995211163134031753790,w=32768",
+          "costs_sha256": "24aa118f66a9d486397762377179ba0c6e9c88029a60d2cf7b11984e688bd94a",
           "headline_point": {
-            "id": "m70D23",
-            "n0": "58707419525258202316800",
+            "id": "routed10-23",
+            "n0": "100995211163134031753790",
             "s1": [
-              "38685626227668133590597632",
-              "2636364230896",
-              "2636364230896",
-              "86388383118000128",
-              "70",
-              "887285759937673463570890752",
-              "70",
-              "86388383118000128"
+              "99999999999999999845433345",
+              "3526821139382103174",
+              "3526821139382103174",
+              "115546749613267683789163",
+              "172336182796815456163032",
+              "99542979404577984654993473",
+              "412686",
+              "412686"
             ],
             "s2": [
-              "38685626227668133590597632",
-              "2636364230896",
-              "2636364230896",
-              "86388383118000128",
-              "70",
-              "887285759937673463570890752",
-              "70",
-              "86388383118000128"
+              "99999999999999999845433345",
+              "3526821139382103174",
+              "3526821139382103174",
+              "115546749613267683789163",
+              "172336182796815456163032",
+              "99542979404577984654993473",
+              "412686",
+              "412686"
             ],
-            "gq": "73455",
-            "gr": "345556168836231334",
+            "gq": "1440976",
+            "gr": "1238057",
             "kc": "p",
             "kp": "p"
           },
           "conversion": {
-            "kind": "copies",
-            "x": "m70D23",
+            "kind": "pad",
+            "x": "routed10-23",
             "y": "",
             "a": "1",
             "b": "1"
           },
           "exact_scores": {
-            "W": "172776766236000396",
-            "S": "77371252455336267181195264",
-            "C": "172776766236000326",
-            "L": "691112337672536451",
-            "P": "1851942772330683194322976768"
+            "S": "99999999999999999845433345",
+            "P": "199542979404577984500426818",
+            "W": "287903057892088212968664",
+            "C": "825372",
+            "L": "2679033"
           }
         }
       }
     },
     {
-      "statement": "Server work W = 172776766236000396 at n = 10^23 (copies of m70D23).",
+      "statement": "W = 287903057892088212968664 at n = 10^23 using the pad conversion for routed10-23.",
       "score": {
-        "numerator": "172776766236000396",
+        "numerator": "287903057892088212968664",
         "denominator": "1"
       },
       "evidence": [
@@ -75,9 +78,9 @@
       ]
     },
     {
-      "statement": "Per-server storage S = 77371252455336267181195264 bits at n = 10^23 (copies of m70D23).",
+      "statement": "S = 99999999999999999845433345 at n = 10^23 using the pad conversion for routed10-23.",
       "score": {
-        "numerator": "77371252455336267181195264",
+        "numerator": "99999999999999999845433345",
         "denominator": "1"
       },
       "evidence": [
@@ -86,9 +89,9 @@
       ]
     },
     {
-      "statement": "Per-server communication C = 172776766236000326 bits at n = 10^23 (copies of m70D23).",
+      "statement": "C = 825372 at n = 10^23 using the pad conversion for routed10-23.",
       "score": {
-        "numerator": "172776766236000326",
+        "numerator": "825372",
         "denominator": "1"
       },
       "evidence": [
@@ -97,9 +100,9 @@
       ]
     },
     {
-      "statement": "Client work L = 691112337672536451 gates at n = 10^23 (copies of m70D23).",
+      "statement": "L = 2679033 at n = 10^23 using the pad conversion for routed10-23.",
       "score": {
-        "numerator": "691112337672536451",
+        "numerator": "2679033",
         "denominator": "1"
       },
       "evidence": [
@@ -108,9 +111,9 @@
       ]
     },
     {
-      "statement": "Preprocessing P = 1851942772330683194322976768 units at n = 10^23 (copies of m70D23).",
+      "statement": "P = 199542979404577984500426818 at n = 10^23 using the pad conversion for routed10-23.",
       "score": {
-        "numerator": "1851942772330683194322976768",
+        "numerator": "199542979404577984500426818",
         "denominator": "1"
       },
       "evidence": [
@@ -123,7 +126,7 @@
     {
       "id": "run_costs",
       "source": "costs.py",
-      "purpose": "Run starter small_case_test() and emit declared native points in the Docker sandbox.",
+      "purpose": "Expand the complete identity and test the two circuits. Compute local substitution witnesses. Independently enumerate projection intersections and table counts at small heights. Emit the exact native point. The certificate checks two distinct first monomials on the least record at every native logical coordinate, with all local row IDs.",
       "input_schema": {
         "type": "object",
         "properties": {
@@ -132,6 +135,7 @@
             "maxLength": 32,
             "enum": [
               "small_case_test",
+              "certificate",
               "size"
             ]
           },
@@ -149,12 +153,16 @@
       },
       "initial_inputs": [
         {
-          "mode": "small_case_test",
-          "k": 23
+          "k": 23,
+          "mode": "small_case_test"
         },
         {
-          "mode": "size",
-          "k": 23
+          "k": 23,
+          "mode": "certificate"
+        },
+        {
+          "k": 23,
+          "mode": "size"
         }
       ]
     }
@@ -166,47 +174,47 @@
         "k": 23,
         "pts": [
           {
-            "id": "m70D23",
-            "n0": "58707419525258202316800",
+            "id": "routed10-23",
+            "n0": "100995211163134031753790",
             "s1": [
-              "38685626227668133590597632",
-              "2636364230896",
-              "2636364230896",
-              "86388383118000128",
-              "70",
-              "887285759937673463570890752",
-              "70",
-              "86388383118000128"
+              "99999999999999999845433345",
+              "3526821139382103174",
+              "3526821139382103174",
+              "115546749613267683789163",
+              "172336182796815456163032",
+              "99542979404577984654993473",
+              "412686",
+              "412686"
             ],
             "s2": [
-              "38685626227668133590597632",
-              "2636364230896",
-              "2636364230896",
-              "86388383118000128",
-              "70",
-              "887285759937673463570890752",
-              "70",
-              "86388383118000128"
+              "99999999999999999845433345",
+              "3526821139382103174",
+              "3526821139382103174",
+              "115546749613267683789163",
+              "172336182796815456163032",
+              "99542979404577984654993473",
+              "412686",
+              "412686"
             ],
-            "gq": "73455",
-            "gr": "345556168836231334",
+            "gq": "1440976",
+            "gr": "1238057",
             "kc": "p",
             "kp": "p"
           }
         ],
         "conversion": {
-          "kind": "copies",
-          "x": "m70D23",
+          "kind": "pad",
+          "x": "routed10-23",
           "y": "",
           "a": "1",
           "b": "1"
         },
         "claimed_scores": {
-          "W": "172776766236000396",
-          "S": "77371252455336267181195264",
-          "C": "172776766236000326",
-          "L": "691112337672536451",
-          "P": "1851942772330683194322976768"
+          "S": "99999999999999999845433345",
+          "P": "199542979404577984500426818",
+          "W": "287903057892088212968664",
+          "C": "825372",
+          "L": "2679033"
         }
       }
     }
